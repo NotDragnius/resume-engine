@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Engine</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <div>
+          <div class="brand-title">Resume Engine</div>
+          <div class="brand-subtitle">1-page workspace</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Workspace views">
+        <button type="button" class="nav-tab active" data-tab="tailor" role="tab" aria-selected="true">
+          Tailor &amp; Review
+        </button>
+        <button type="button" class="nav-tab" data-tab="profile" role="tab" aria-selected="false">
+          Master Profile
+        </button>
+        <button type="button" class="nav-tab" data-tab="saved" role="tab" aria-selected="false">
+          Saved versions <span id="saved-count-pill" class="count-pill">0</span>
+        </button>
+      </nav>
+
+      <div class="health-status" id="health-status" title="Checking local engine status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text">Checking…</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: TAILOR & REVIEW -->
+      <section id="tab-tailor" class="tab-panel active">
+        <div class="tailor-bar card">
+          <div class="tailor-bar-top">
+            <div class="field-group track-group">
+              <label class="field-label">Role track</label>
+              <div id="track-pills" class="segmented" role="group" aria-label="Role track"></div>
+              <input
+                type="text"
+                id="custom-track-input"
+                class="input hidden"
+                placeholder="Enter role title (e.g. Solutions Architect)"
+                aria-label="Custom role title"
+              />
+            </div>
+
+            <div class="field-group company-group">
+              <label class="field-label" for="tailor-company">Company</label>
+              <input
+                type="text"
+                id="tailor-company"
+                class="input"
+                placeholder="Stripe (optional)"
+              />
+            </div>
+
+            <div class="field-group note-group">
+              <label class="field-label" for="tailor-note">Note for Gemini</label>
+              <input
+                type="text"
+                id="tailor-note"
+                class="input"
+                placeholder="e.g. Highlight backend and data projects"
+              />
+            </div>
+
+            <div class="tailor-action">
+              <button type="button" id="btn-generate" class="btn btn-primary">
+                Tailor resume
+              </button>
+            </div>
+          </div>
+
+          <div class="jd-drawer">
+            <div class="jd-drawer-head">
+              <button type="button" id="btn-toggle-jd" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="jd-panel">
+                <span id="jd-toggle-label">Add job description</span>
+              </button>
+              <span id="jd-badge" class="badge badge-info hidden">Job description added</span>
+            </div>
+            <div id="jd-panel" class="jd-panel hidden">
+              <textarea
+                id="tailor-jd"
+                class="textarea autosize"
+                rows="3"
+                placeholder="Paste a job description to align wording and skills..."
+                aria-label="Job description"
+              ></textarea>
+              <div class="jd-meta">
+                <span id="jd-char-count">0 characters</span>
+                <button type="button" id="btn-clear-jd" class="btn btn-ghost btn-sm">Clear description</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="workspace-split">
+          <!-- Left Editor Pane -->
+          <div class="editor-pane" id="tailor-editor">
+            <div id="change-summary-card" class="card summary-card hidden"></div>
+            <div id="tailor-sections-container" class="sections-stack"></div>
+          </div>
+
+          <!-- Right Sticky Preview Pane -->
+          <div class="preview-pane" id="preview-pane">
+            <div class="preview-toolbar card" id="preview-toolbar">
+              <div class="toolbar-status-group">
+                <span id="fit-badge" class="fit-badge">Measuring…</span>
+                <span id="draft-status" class="save-status" role="status">Draft saved</span>
+              </div>
+
+              <div class="toolbar-controls-group">
+                <div class="segmented" role="group" aria-label="Page density">
+                  <button type="button" class="seg-btn" data-density="compact">Compact</button>
+                  <button type="button" class="seg-btn active" data-density="standard">Standard</button>
+                  <button type="button" class="seg-btn" data-density="relaxed">Relaxed</button>
+                </div>
+
+                <button type="button" id="btn-autofit" class="btn btn-secondary btn-sm hidden">
+                  Fit to 1 page
+                </button>
+
+                <button type="button" id="btn-zoom" class="btn btn-ghost btn-sm" aria-pressed="false">
+                  Zoom in
+                </button>
+
+                <button type="button" id="btn-save-snapshot" class="btn btn-secondary btn-sm">
+                  Save version
+                </button>
+
+                <button type="button" id="btn-export-pdf" class="btn btn-secondary btn-sm">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" />
+                  </svg>
+                  Download PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="paper-stage" id="paper-stage">
+              <div class="paper-scale-box" id="paper-scale-box">
+                <iframe
+                  id="resume-preview-iframe"
+                  title="Live 1-page resume preview"
+                  class="paper-iframe"
+                ></iframe>
+              </div>
+              <div class="paper-busy-overlay" aria-live="polite">
+                <div class="busy-pill">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>Tailoring your resume…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MASTER PROFILE -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="profile-header card">
+          <div>
+            <h2>Master Profile</h2>
+            <p class="muted">
+              Your complete source of truth. Extra roles, approved titles, and raw notes here give Gemini verified facts to draw from.
+            </p>
+          </div>
+          <div class="profile-header-actions">
+            <span id="profile-dirty-status" class="dirty-status hidden" role="status">
+              <span class="dirty-dot" aria-hidden="true"></span>
+              <span>Unsaved changes</span>
+            </span>
+            <button type="button" id="btn-open-import" class="btn btn-secondary">
+              Import from PDF
+            </button>
+            <button type="button" id="btn-save-profile" class="btn btn-primary" disabled>
+              Save profile
+            </button>
+          </div>
+        </div>
+
+        <div id="profile-editor" class="profile-grid"></div>
+      </section>
+
+      <!-- TAB 3: SAVED VERSIONS -->
+      <section id="tab-saved" class="tab-panel">
+        <div class="saved-header card">
+          <div>
+            <h2>Saved versions</h2>
+            <p class="muted">Snapshots of custom resumes you prepared or exported for specific applications.</p>
+          </div>
+          <input
+            type="search"
+            id="saved-search"
+            class="input search-input"
+            placeholder="Filter by company, track, or label…"
+            aria-label="Filter saved versions"
+          />
+        </div>
+        <div id="saved-list" class="saved-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Import PDF Modal -->
+  <div id="modal-import" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-import-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-import-title">Import resume from PDF</h3>
+        <button type="button" class="btn btn-ghost btn-icon-sq" data-close-modal="modal-import" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">
+          Upload a PDF resume to extract contact details, links, roles, projects, skills, and education. Preview before merging so existing notes stay intact.
+        </p>
+        <div class="upload-row">
+          <input type="file" id="import-pdf-file" accept=".pdf,application/pdf" aria-label="Choose PDF file" />
+          <button type="button" id="btn-parse-pdf" class="btn btn-primary btn-sm">Parse PDF</button>
+        </div>
+        <div id="import-preview-box" class="import-preview hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-import">Cancel</button>
+        <button type="button" id="btn-import-replace" class="btn btn-secondary hidden">Replace profile</button>
+        <button type="button" id="btn-import-merge" class="btn btn-primary hidden">Merge into profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Snapshot Modal -->
+  <div id="modal-save" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-save-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-save-title">Save this version</h3>
+        <button type="button" class="btn btn-ghost btn-icon-sq" data-close-modal="modal-save" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="snapshot-label-input">Version label</label>
+        <input
+          type="text"
+          id="snapshot-label-input"
+          class="input"
+          placeholder="Stripe — FDE"
+        />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-save">Cancel</button>
+        <button type="button" id="btn-confirm-save" class="btn btn-primary">Save version</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

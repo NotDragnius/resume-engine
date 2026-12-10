@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ resume.contact.full_name or "Resume" }}</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #111111;
+      font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: 8.5in;
+      min-height: 11in;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: var(--pad-y) var(--pad-x);
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      color: #111111;
+    }
+
+    .page.density-relaxed {
+      --font-size: 10.5pt;
+      --heading-size: 11.5pt;
+      --name-size: 17pt;
+      --line-height: 1.30;
+      --pad-y: 0.55in;
+      --pad-x: 0.55in;
+      --sec-gap: 8.5pt;
+      --item-gap: 5.5pt;
+      --bullet-gap: 2pt;
+    }
+
+    .page.density-standard {
+      --font-size: 10pt;
+      --heading-size: 11pt;
+      --name-size: 16pt;
+      --line-height: 1.24;
+      --pad-y: 0.50in;
+      --pad-x: 0.52in;
+      --sec-gap: 7pt;
+      --item-gap: 4.5pt;
+      --bullet-gap: 1.5pt;
+    }
+
+    .page.density-compact {
+      --font-size: 9.5pt;
+      --heading-size: 10.5pt;
+      --name-size: 15.5pt;
+      --line-height: 1.18;
+      --pad-y: 0.45in;
+      --pad-x: 0.48in;
+      --sec-gap: 5.5pt;
+      --item-gap: 3.5pt;
+      --bullet-gap: 1pt;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 4pt;
+    }
+
+    .name {
+      margin: 0 0 2pt 0;
+      font-size: var(--name-size);
+      font-weight: 700;
+      line-height: 1.15;
+      color: #000000;
+    }
+
+    .contact-line {
+      margin: 0;
+      font-size: calc(var(--font-size) - 0.3pt);
+      line-height: 1.25;
+      color: #111111;
+    }
+
+    .contact-sep {
+      margin: 0 4pt;
+      color: #333333;
+    }
+
+    a.resume-link {
+      color: #1155cc;
+      text-decoration: none;
+    }
+
+    a.resume-link:hover {
+      text-decoration: underline;
+    }
+
+    .section {
+      margin-top: var(--sec-gap);
+    }
+
+    .section-title {
+      margin: 0 0 3.5pt 0;
+      padding-bottom: 1.5pt;
+      font-size: var(--heading-size);
+      font-weight: 700;
+      line-height: 1.15;
+      color: #000000;
+      border-bottom: 1pt solid #000000;
+    }
+
+    .summary-text {
+      margin: 0;
+    }
+
+    .skill-row {
+      margin: 0 0 1.5pt 0;
+    }
+
+    .skill-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry {
+      margin-bottom: var(--item-gap);
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10pt;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .entry-left {
+      min-width: 0;
+    }
+
+    .entry-date {
+      flex-shrink: 0;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .edu-details {
+      margin: 1.5pt 0 0 0;
+      color: #222222;
+    }
+
+    ul.bullets {
+      margin: 1.5pt 0 0 0;
+      padding-left: 14pt;
+      list-style-type: disc;
+    }
+
+    ul.bullets li {
+      margin-bottom: var(--bullet-gap);
+    }
+
+    ul.bullets li:last-child {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="resume-root" class="page density-{{ resume.density }}">
+    <div class="page-content">
+      <header class="header">
+        <h1 class="name">{{ resume.contact.full_name or "Your Name" }}</h1>
+        {% if contact_parts %}
+        <p class="contact-line">
+          {% for part in contact_parts %}
+            {% if not loop.first %}<span class="contact-sep">&bull;</span>{% endif %}
+            {% if part.href %}
+              <a class="resume-link" href="{{ part.href }}">{{ part.label }}</a>
+            {% else %}
+              <span>{{ part.label }}</span>
+            {% endif %}
+          {% endfor %}
+        </p>
+        {% endif %}
+      </header>
+
+      {% for sec_key in resume.section_order %}
+        {% if sec_key == "summary" and resume.include_summary and resume.summary.strip() %}
+        <section class="section">
+          <h2 class="section-title">Professional Summary</h2>
+          <p class="summary-text">{{ resume.summary }}</p>
+        </section>
+
+        {% elif sec_key == "skills" and resume.skills %}
+        <section class="section">
+          <h2 class="section-title">{{ resume.skills_heading or "Technical & Soft Skills" }}</h2>
+          {% for grp in resume.skills %}
+            {% if grp.items %}
+            <p class="skill-row"><strong>{{ grp.category }}:</strong> {{ grp.items | join(", ") }}</p>
+            {% endif %}
+          {% endfor %}
+        </section>
+
+        {% elif sec_key == "experience" and included_experiences %}
+        <section class="section">
+          <h2 class="section-title">Professional Experience</h2>
+          {% for exp in included_experiences %}
+          <article class="entry">
+            <div class="entry-header">
+              <span class="entry-left">{{ exp.selected_title }} - {{ exp.company }}{% if exp.location %}, {{ exp.location }}{% endif %}</span>
+              {% if exp.date_range %}<span class="entry-date">{{ exp.date_range }}</span>{% endif %}
+            </div>
+            {% if exp.bullets %}
+            <ul class="bullets">
+              {% for b in exp.bullets %}
+              <li>{{ b }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </section>
+
+        {% elif sec_key == "projects" and included_projects %}
+        <section class="section">
+          <h2 class="section-title">Project Experience</h2>
+          {% for proj in included_projects %}
+          <article class="entry">
+            <div class="entry-header">
+              <span class="entry-left">
+                {{ proj.name }}{% if proj.url %} | <a class="resume-link" href="{{ proj.href }}">{{ proj.display_url }}</a>{% endif %}
+              </span>
+              {% if proj.date_range %}<span class="entry-date">{{ proj.date_range }}</span>{% endif %}
+            </div>
+            {% if proj.bullets %}
+            <ul class="bullets">
+              {% for b in proj.bullets %}
+              <li>{{ b }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </section>
+
+        {% elif sec_key == "education" and resume.education %}
+        <section class="section">
+          <h2 class="section-title">Education</h2>
+          {% for edu in resume.education %}
+          <article class="entry">
+            <div class="entry-header">
+              <span class="entry-left">{{ edu.school }} | {{ edu.degree }}</span>
+              {% if edu.date_range %}<span class="entry-date">{{ edu.date_range }}</span>{% endif %}
+            </div>
+            {% if edu.details %}
+            <p class="edu-details">{{ edu.details }}</p>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </section>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</body>
+</html>
